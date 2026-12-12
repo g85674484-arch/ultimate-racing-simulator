@@ -23,6 +23,14 @@ const VILLAGE_TRAFFIC = [
   { x: -3, z: -408, color: "#5c7480" },
   { x: 3, z: -618, color: "#8c5c53" },
 ];
+const CAMERA_VIEWS = {
+  chase: [[0, 5.8, 10.8], [0, 1.4, -7.5]],
+  front: [[0, 3.2, -8.5], [0, 1.25, 0]],
+  inside: [[-0.54, 1.76, 0.18], [-0.54, -2.3, -24]],
+  left: [[-7.5, 3.6, 0], [0, 1.2, 0]],
+  right: [[7.5, 3.6, 0], [0, 1.2, 0]],
+  hood: [[0, 16, 0.8], [0, 0, -15]],
+};
 
 const trailCenter = (z) => Math.sin((z / WORLD_LOOP_LENGTH_METERS) * Math.PI * 2) * 8
   + Math.sin((z / WORLD_LOOP_LENGTH_METERS) * Math.PI * 6) * 1.8;
@@ -34,7 +42,7 @@ const trailHeading = (z) => {
   return -Math.atan(slope);
 };
 
-function Car({ color, carRef, wheelRefs, brake, steer }) {
+function Car({ color, carRef, wheelRefs, brake, steer, cameraMode }) {
   const paint = useMemo(() => new THREE.MeshStandardMaterial({
     color,
     metalness: 0.28,
@@ -44,6 +52,16 @@ function Car({ color, carRef, wheelRefs, brake, steer }) {
     color: "#14252b",
     metalness: 0.28,
     roughness: 0.22,
+    transparent: true,
+    opacity: 0.46,
+    side: THREE.DoubleSide,
+  }), []);
+  const windshield = useMemo(() => new THREE.MeshStandardMaterial({
+    color: "#a8c0c8",
+    roughness: 0.25,
+    transparent: true,
+    opacity: 0.12,
+    side: THREE.DoubleSide,
   }), []);
   const tire = useMemo(() => new THREE.MeshStandardMaterial({
     color: "#151716",
@@ -55,6 +73,7 @@ function Car({ color, carRef, wheelRefs, brake, steer }) {
     roughness: 0.36,
   }), []);
   const trim = useMemo(() => new THREE.MeshStandardMaterial({ color: "#252a29", roughness: 0.82 }), []);
+  const interior = useMemo(() => new THREE.MeshStandardMaterial({ color: "#181d1e", roughness: 0.86 }), []);
   const chrome = useMemo(() => new THREE.MeshStandardMaterial({ color: "#737b7d", metalness: 0.75, roughness: 0.34 }), []);
   const headlight = useMemo(() => new THREE.MeshStandardMaterial({
     color: "#e8eadc",
@@ -73,14 +92,22 @@ function Car({ color, carRef, wheelRefs, brake, steer }) {
   const roofGeometry = useMemo(() => new RoundedBoxGeometry(2.08, 0.2, 2.4, 0.08, 3), []);
   const fenderGeometry = useMemo(() => new THREE.TorusGeometry(0.65, 0.09, 8, 24, Math.PI), []);
   const bumperGeometry = useMemo(() => new RoundedBoxGeometry(2.58, 0.27, 0.36, 0.09, 3), []);
+  const steeringWheelRef = useRef(null);
+
+  useFrame(() => {
+    if (steeringWheelRef.current) {
+      steeringWheelRef.current.rotation.z = (Number(steer.right) - Number(steer.left)) * -0.65;
+    }
+  });
 
   return (
     <group ref={carRef} position={[0, 0, 0]}>
+      <group visible={cameraMode !== "inside"}>
       <mesh position={[0, 0.83, 0]} geometry={bodyGeometry} material={paint} castShadow receiveShadow>
       </mesh>
-      <mesh position={[0, 1.22, -1.15]} geometry={hoodGeometry} material={paint} castShadow>
+      <mesh position={[0, 1.22, -1.15]} geometry={hoodGeometry} material={paint} castShadow visible={cameraMode !== "inside"}>
       </mesh>
-      <mesh position={[0, 1.63, 0.12]} geometry={cabinGeometry} material={paint} castShadow>
+      <mesh position={[0, 1.63, 0.12]} geometry={cabinGeometry} material={paint} castShadow visible={cameraMode !== "inside"}>
       </mesh>
       <mesh position={[0, 2.16, 0.12]} geometry={roofGeometry} material={paint} castShadow>
       </mesh>
@@ -234,6 +261,51 @@ function Car({ color, carRef, wheelRefs, brake, steer }) {
       <pointLight position={[-0.7, 0.8, -2.2]} color="#b9e8ff" intensity={1.6} distance={7} />
       <pointLight position={[0.7, 0.8, -2.2]} color="#b9e8ff" intensity={1.6} distance={7} />
       <group userData={{ steering: steer }} />
+      </group>
+      <group visible={cameraMode === "inside"}>
+        <mesh position={[0, 2.18, 0.02]} material={interior}>
+          <boxGeometry args={[1.82, 0.06, 1.5]} />
+        </mesh>
+        <mesh position={[0, 1.76, -1.02]} rotation={[0.34, 0, 0]} material={windshield}>
+          <boxGeometry args={[1.7, 0.68, 0.045]} />
+        </mesh>
+        {[-1, 1].map((side) => (
+          <mesh key={`inside-pillar-${side}`} position={[side * 0.91, 1.75, -0.94]} rotation={[0.2, 0, side * -0.08]} material={interior}>
+            <boxGeometry args={[0.1, 0.82, 0.13]} />
+          </mesh>
+        ))}
+        <mesh position={[0, 1.27, -0.52]} material={interior}>
+          <boxGeometry args={[1.85, 0.2, 0.48]} />
+        </mesh>
+        <mesh position={[0, 1.39, -0.69]} material={trim}>
+          <boxGeometry args={[1.34, 0.08, 0.16]} />
+        </mesh>
+        <mesh position={[0, 1.99, -0.78]} material={trim}>
+          <boxGeometry args={[0.48, 0.08, 0.13]} />
+        </mesh>
+        <mesh position={[0, 1.06, -1.52]} geometry={hoodGeometry} material={paint} />
+        {[-0.48, 0.48].map((x) => (
+          <group key={`inside-seat-${x}`} position={[x, 0.96, 0.48]}>
+            <mesh position={[0, 0.22, 0]} material={interior}>
+              <boxGeometry args={[0.58, 0.58, 0.56]} />
+            </mesh>
+            <mesh position={[0, 0.65, 0.2]} material={interior}>
+              <boxGeometry args={[0.58, 0.55, 0.18]} />
+            </mesh>
+          </group>
+        ))}
+        <group ref={steeringWheelRef} position={[-0.54, 1.52, -0.3]}>
+          <mesh material={interior}>
+            <torusGeometry args={[0.21, 0.028, 8, 24]} />
+          </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]} material={interior}>
+            <cylinderGeometry args={[0.055, 0.055, 0.09, 12]} />
+          </mesh>
+          <mesh position={[0, 0, 0.02]} material={interior}>
+            <boxGeometry args={[0.035, 0.2, 0.035]} />
+          </mesh>
+        </group>
+      </group>
     </group>
   );
 }
@@ -761,6 +833,16 @@ function Traffic({ village }) {
   ));
 }
 
+function setCarRelativePosition(target, carX, carY, carZ, yaw, localX, localY, localZ) {
+  const cosine = Math.cos(yaw);
+  const sine = Math.sin(yaw);
+  target.set(
+    carX + localX * cosine + localZ * sine,
+    carY + localY,
+    carZ - localX * sine + localZ * cosine,
+  );
+}
+
 export default function World({
   controls,
   carColor,
@@ -897,13 +979,10 @@ export default function World({
 
     const vehicleX = offroad ? trailCenter(p.z) + p.x : p.x;
     const vehicleY = offroad ? trailHeight(p.z) : 0;
-    if (cameraMode === "chase") {
-      cameraPosition.current.set(vehicleX, vehicleY + 5.8, p.z + 10.8);
-      cameraTarget.current.set(vehicleX, vehicleY + 1.4, p.z - 7.5);
-    } else {
-      cameraPosition.current.set(vehicleX, vehicleY + 16, p.z + 0.8);
-      cameraTarget.current.set(vehicleX, vehicleY, p.z - 15);
-    }
+    const cameraYaw = p.yaw + (offroad ? trailHeading(p.z) : 0);
+    const [cameraOffset, targetOffset] = CAMERA_VIEWS[cameraMode] || CAMERA_VIEWS.chase;
+    setCarRelativePosition(cameraPosition.current, vehicleX, vehicleY, p.z, cameraYaw, ...cameraOffset);
+    setCarRelativePosition(cameraTarget.current, vehicleX, vehicleY, p.z, cameraYaw, ...targetOffset);
     state.camera.position.lerp(cameraPosition.current, 1 - Math.exp(-dt * 3.5));
     state.camera.lookAt(cameraTarget.current);
 
@@ -957,6 +1036,7 @@ export default function World({
         wheelRefs={wheelRefs}
         brake={Boolean(controls.current.brake)}
         steer={controls.current}
+        cameraMode={cameraMode}
       />
       {!offroad && (
         <mesh position={[0, -1, 0]}>

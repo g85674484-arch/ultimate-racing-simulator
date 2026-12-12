@@ -152,8 +152,9 @@ kbd { color: #c4ccd2; min-width: 17px; height: 17px; padding: 2px 4px; display: 
 
 .drive-ui { pointer-events: none; }
 .drive-ui button { pointer-events: auto; }
-.race-header { height: 76px; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; padding: 0 4.5%; background: linear-gradient(180deg, rgba(6,10,15,.76), transparent); }
+.race-header { height: 76px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 0 4.5%; background: linear-gradient(180deg, rgba(6,10,15,.76), transparent); }
 .race-menu-button { justify-self: start; color: #e9edf0; border: 1px solid rgba(255,255,255,.2); background: rgba(9,14,20,.55); padding: 10px 14px; font-size: 9px; letter-spacing: .1em; cursor: pointer; }
+.camera-mode-button { color: #dbe3e8; border: 1px solid rgba(255,255,255,.2); background: rgba(9,14,20,.55); padding: 9px 10px; font-size: 8px; font-weight: 700; letter-spacing: .08em; white-space: nowrap; cursor: pointer; }
 .race-title { max-width: min(48vw, 560px); overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 700; letter-spacing: .14em; }
 .race-title span, .race-title small { display: block; overflow: hidden; color: #9da9b2; margin-top: 5px; text-overflow: ellipsis; white-space: nowrap; font-size: 8px; font-weight: 500; }
 .race-title small { margin-top: 2px; color: #788791; font-size: 7px; }
@@ -238,11 +239,13 @@ kbd { color: #c4ccd2; min-width: 17px; height: 17px; padding: 2px 4px; display: 
   .route-distance { align-items: flex-start; flex-direction: column; gap: 8px; padding: 15px; }
   .route-distance p { max-width: none; }
   .route-start { width: 100%; justify-content: center; }
-  .race-header { height: 58px; padding: 0 4%; }
+  .race-header { height: 58px; gap: 5px; padding: 0 3%; }
   .race-title { font-size: 8px; }
   .race-title span { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 6px; }
   .race-title small { font-size: 5px; }
   .race-menu-button { padding: 8px; font-size: 7px; }
+  .camera-mode-button { padding: 7px 5px; font-size: 6px; letter-spacing: .02em; }
+  .race-coins { font-size: 7px; }
   .race-progress { top: 58px; }
   .race-hud { top: 9%; left: 3%; right: 3%; }
   .speed-card { width: 100px; padding: 9px; }

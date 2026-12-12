@@ -11,6 +11,15 @@ const MAP_LABELS = {
   village: "VILLAGE ROADS",
   offroad: "RUGGED HIGHLANDS",
 };
+const CAMERA_MODES = ["chase", "front", "inside", "left", "right", "hood"];
+const CAMERA_LABELS = {
+  chase: "REAR",
+  front: "FRONT",
+  inside: "INSIDE",
+  left: "LEFT",
+  right: "RIGHT",
+  hood: "OVERHEAD",
+};
 const CAR_COLORS = [
   { name: "Solar red", value: "#d9413e" },
   { name: "Arctic white", value: "#d6e0e6" },
@@ -224,7 +233,7 @@ export default function App() {
         return;
       }
       if (event.key.toLowerCase() === "c" && running) {
-        setCameraMode((value) => value === "chase" ? "hood" : "chase");
+        setCameraMode((value) => CAMERA_MODES[(CAMERA_MODES.indexOf(value) + 1) % CAMERA_MODES.length]);
         return;
       }
       const control = keyMap[event.key] || keyMap[event.key.toLowerCase()];
@@ -501,7 +510,7 @@ export default function App() {
                 <label className="setting-row"><span><b>Graphics quality</b><small>Adjust visual detail and shadow cost</small></span><select value={quality} onChange={(event) => setQuality(event.target.value)}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
                 <label className="setting-row"><span><b>Map</b><small>City, village or off-road trail</small></span><select value={map} onChange={(event) => setMap(event.target.value)}><option value="city">Metro District</option><option value="village">Village Roads</option><option value="offroad">Rugged Highlands</option></select></label>
                 <label className="setting-row"><span><b>Time of day</b><small>Change environment lighting</small></span><select value={night ? "night" : "day"} onChange={(event) => setNight(event.target.value === "night")}><option value="day">Day</option><option value="night">Night</option></select></label>
-                <label className="setting-row"><span><b>Camera view</b><small>Chase camera or overhead view</small></span><select value={cameraMode} onChange={(event) => setCameraMode(event.target.value)}><option value="chase">Chase</option><option value="hood">Overhead</option></select></label>
+                <label className="setting-row"><span><b>Camera view</b><small>Cycle front, rear, cabin and side views</small></span><select value={cameraMode} onChange={(event) => setCameraMode(event.target.value)}><option value="chase">Rear chase</option><option value="front">Front view</option><option value="inside">Inside cabin</option><option value="left">Left side</option><option value="right">Right side</option><option value="hood">Overhead</option></select></label>
                 <label className="setting-row"><span><b>Control sensitivity</b><small>Steering response</small></span><input type="range" min="0.5" max="1.5" step="0.1" value={sensitivity} onChange={(event) => setSensitivity(Number(event.target.value))} /></label>
                 <label className="setting-row"><span><b>Engine sound</b><small>Procedural engine volume</small></span><input type="range" min="0" max="1" step="0.01" value={volume} onChange={(event) => setVolume(Number(event.target.value))} /></label>
                 <label className="setting-row"><span><b>Music volume</b><small>Ambient synthesized menu tone</small></span><input type="range" min="0" max="0.5" step="0.01" value={musicVolume} onChange={(event) => setMusicVolume(Number(event.target.value))} /></label>
@@ -533,6 +542,7 @@ export default function App() {
           <header className="race-header">
             <button className="race-menu-button" onClick={() => setPaused((value) => !value)}>{paused ? "▶ RESUME" : "Ⅱ PAUSE"}</button>
             <div className="race-title">{mode === "time" ? "ROAD TIME TRIAL" : "4×4 FREE DRIVE"} <span>{mode === "time" ? "800 M SPRINT" : route.origin && route.destination ? `${route.origin} → ${route.destination} · 10,000 KM` : "OPEN ROUTE · 10,000 KM"}</span><small>{mapLabel} · {night ? "NIGHT" : "DAY"}</small></div>
+            <button className="camera-mode-button" onClick={() => setCameraMode((value) => CAMERA_MODES[(CAMERA_MODES.indexOf(value) + 1) % CAMERA_MODES.length])} aria-label="Cycle camera view">VIEW · {CAMERA_LABELS[cameraMode]}</button>
             <div className="race-coins">◈ {save.coins.toLocaleString()}</div>
           </header>
           <div className="race-progress"><span style={{ width: `${progress}%` }} /></div>

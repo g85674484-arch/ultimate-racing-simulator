@@ -102,7 +102,7 @@ kbd { color: #c4ccd2; min-width: 17px; height: 17px; padding: 2px 4px; display: 
 .collection-card { max-width: 650px; display: grid; grid-template-columns: 1.15fr 1fr; min-height: 190px; border: 1px solid var(--line); background: rgba(255,255,255,.035); margin: 30px 0 18px; }
 .collection-car { position: relative; overflow: hidden; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 60%, rgba(232,93,69,.21), transparent 60%), #101720; }
 .collection-car::before { content: ""; width: 190px; height: 60px; border-radius: 40% 50% 18% 18%; transform: skew(-13deg); background: var(--car-paint); box-shadow: 0 12px 32px rgba(0,0,0,.5); }
-.collection-car::after { content: "TRAIL RIG 4×4"; position: absolute; bottom: 17px; left: 20px; font: 700 13px "Barlow Condensed", sans-serif; letter-spacing: .13em; }
+.collection-car::after { content: "4×4 UTILITY SUV"; position: absolute; bottom: 17px; left: 20px; font: 700 13px "Barlow Condensed", sans-serif; letter-spacing: .13em; }
 .collection-card > div:last-child { padding: 24px; }
 .collection-card h3 { font: 700 25px "Barlow Condensed", sans-serif; margin: 8px 0; }
 .collection-card p, .muted-note { color: #9aa6ae; font-size: 10px; line-height: 1.8; }

@@ -1,6 +1,6 @@
 # Ultimate Racing Simulator
 
-A playable 3D driving game built with React, Three.js and React Three Fiber. The default experience is a four-wheel-drive trail rig on a winding, hilly highland route with rocks, trees and mountain scenery. The Metro District remains available as an alternate city map with traffic.
+A playable 3D driving game built with React, Three.js and React Three Fiber. The default experience is a detailed, custom Jeep-style 4×4 SUV driving on paved Metro District streets, with textured asphalt, crosswalks, sidewalks, street trees, buildings and traffic. Rugged Highlands remains available as an alternate off-road map.
 
 ## Public preview
 
@@ -19,4 +19,4 @@ Open the Vite URL in a desktop or mobile browser. Use **WASD** or the arrow keys
 
 The garage paint selector and engine/brakes/tires upgrades, daily credit claim, local profile, personal records, map/time-of-day settings, race rewards and local save are functional. Multiplayer is explicitly marked as unavailable until a server is configured. Additional cars, maps, online systems and expanded career features are future development stages.
 
-The vehicles and environments are generated from Three.js primitives; there are no external model or audio assets. Engine and ambient tones are synthesized by Web Audio after the player starts driving.
+The unbranded Jeep-style SUV and environments are generated from custom Three.js geometry; this is not a licensed Jeep model, and there are no external model or audio assets. Engine and ambient tones are synthesized by Web Audio after the player starts driving.

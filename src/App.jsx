@@ -54,7 +54,7 @@ export default function App() {
   const [paused, setPaused] = useState(false);
   const [quality, setQuality] = useState("high");
   const [night, setNight] = useState(false);
-  const [map, setMap] = useState("offroad");
+  const [map, setMap] = useState("city");
   const [cameraMode, setCameraMode] = useState("chase");
   const [sensitivity, setSensitivity] = useState(1);
   const [volume, setVolume] = useState(0.35);
@@ -302,9 +302,9 @@ export default function App() {
             </button>
           </header>
           <div className="hero-copy">
-            <div className="eyebrow"><span /> 4×4 TRAIL RUN · HIGHLANDS</div>
-            <h1>CONQUER<br /><em>THE WILD.</em></h1>
-            <p>Climb the rough trail, pick your line through the rocks and put your 4×4 to work.</p>
+            <div className="eyebrow"><span /> {map === "city" ? "URBAN 4×4 DRIVE · METRO DISTRICT" : "OFF-ROAD 4×4 · RUGGED HIGHLANDS"}</div>
+            <h1>OWN THE<br /><em>{map === "city" ? "STREETS." : "WILD."}</em></h1>
+            <p>{map === "city" ? "Take your 4×4 through paved city streets, traffic and tight corners." : "Climb the rough trail, pick your line through the rocks and put your 4×4 to work."}</p>
             <button className="primary-button" onClick={() => beginRace("free")}>
               <span className="play-triangle">▶</span> START DRIVING <span className="button-arrow">↗</span>
             </button>
@@ -338,12 +338,12 @@ export default function App() {
           {screen === "garage" && (
             <div className="panel-content garage-panel">
               <div className="section-label">YOUR GARAGE <span>01 VEHICLE</span></div>
-              <h2>TRAIL <em>RIG 4×4</em></h2>
-              <p className="panel-description">A tough four-wheel-drive trail rig with big tires, a reinforced chassis and the grip to take on rough country.</p>
+              <h2>4×4 <em>UTILITY SUV</em></h2>
+              <p className="panel-description">A detailed all-terrain SUV with a reinforced chassis, chunky tires and the grip for both city streets and rough country.</p>
               <div className="car-specs">
                 <div><small>TOP SPEED</small><b>{94 + save.upgrades.engine * 7}<i> MPH</i></b><span className="stat-track"><i style={{ width: `${58 + save.upgrades.engine * 8}%` }} /></span></div>
-                <div><small>CLIMB POWER</small><b>{(7.2 - save.upgrades.engine * 0.45).toFixed(1)}<i> SEC</i></b><span className="stat-track"><i style={{ width: `${72 + save.upgrades.engine * 6}%` }} /></span></div>
-                <div><small>TRAIL GRIP</small><b>{78 + save.upgrades.tires * 5}<i> / 100</i></b><span className="stat-track"><i style={{ width: `${78 + save.upgrades.tires * 5}%` }} /></span></div>
+                <div><small>0–60 MPH</small><b>{(7.2 - save.upgrades.engine * 0.45).toFixed(1)}<i> SEC</i></b><span className="stat-track"><i style={{ width: `${72 + save.upgrades.engine * 6}%` }} /></span></div>
+                <div><small>ALL-TERRAIN GRIP</small><b>{78 + save.upgrades.tires * 5}<i> / 100</i></b><span className="stat-track"><i style={{ width: `${78 + save.upgrades.tires * 5}%` }} /></span></div>
               </div>
               <div className="garage-controls">
                 <div className="paint-row"><span>PAINT</span>{CAR_COLORS.map((paint) => (
@@ -376,8 +376,8 @@ export default function App() {
               <div className="section-label">CHOOSE YOUR RUN <span>{map === "offroad" ? "RUGGED HIGHLANDS" : "METRO DISTRICT"}</span></div>
               <h2>FIND YOUR <em>LINE.</em></h2>
               <div className="mode-grid">
-                <button className="mode-card featured" onClick={() => beginRace("free")}><span className="mode-number">01 / OPEN TRAIL</span><b>FREE DRIVE</b><p>{map === "offroad" ? "Explore the highlands, pick a line around boulders and earn distance bonuses." : "Cruise the city, dodge traffic and earn distance bonuses."}</p><span className="mode-cta">DRIVE NOW ↗</span></button>
-                <button className="mode-card" onClick={() => beginRace("time")}><span className="mode-number">02 / AGAINST THE CLOCK</span><b>TRAIL TIME TRIAL</b><p>Take on the 800 metre route. Avoid the rocks and beat your personal best.</p><span className="mode-cta">START TRIAL ↗</span></button>
+                <button className="mode-card featured" onClick={() => beginRace("free")}><span className="mode-number">01 / {map === "offroad" ? "OPEN TRAIL" : "CITY STREETS"}</span><b>FREE DRIVE</b><p>{map === "offroad" ? "Explore the highlands, pick a line around boulders and earn distance bonuses." : "Cruise the city, dodge traffic and earn distance bonuses."}</p><span className="mode-cta">DRIVE NOW ↗</span></button>
+                <button className="mode-card" onClick={() => beginRace("time")}><span className="mode-number">02 / AGAINST THE CLOCK</span><b>ROAD TIME TRIAL</b><p>Take on the 800 metre route. Navigate traffic and beat your personal best.</p><span className="mode-cta">START TRIAL ↗</span></button>
                 <div className="mode-card locked"><span className="mode-number">03 / CAREER</span><b>CAREER SERIES</b><p>More events and routes are planned for a future development stage.</p><span className="mode-cta">COMING IN A LATER STAGE</span></div>
               </div>
             </div>
@@ -386,8 +386,8 @@ export default function App() {
             <div className="panel-content simple-panel">
               <div className="section-label">VEHICLE ARCHIVE <span>01 / 15</span></div>
               <h2>THE <em>COLLECTION.</em></h2>
-              <div className="collection-card"><div className="collection-car" style={{ "--car-paint": save.paint }}><span>TRAIL RIG 4×4</span></div><div><span className="collection-tag">OFF-ROAD · OWNED</span><h3>Trail Rig 4×4</h3><p>Your first four-wheel-drive trail truck, with oversized tires, high clearance and a rear-mounted spare.</p><button className="text-button" onClick={() => setScreen("garage")}>CUSTOMIZE IN GARAGE →</button></div></div>
-              <p className="muted-note">The Trail Rig is ready for the highlands. The Metro District remains available as an alternate map.</p>
+              <div className="collection-card"><div className="collection-car" style={{ "--car-paint": save.paint }}><span>4×4 UTILITY SUV</span></div><div><span className="collection-tag">ALL-TERRAIN · OWNED</span><h3>4×4 Utility SUV</h3><p>A detailed four-wheel-drive SUV with oversized tread tires, high clearance, roof rack and rear-mounted spare.</p><button className="text-button" onClick={() => setScreen("garage")}>CUSTOMIZE IN GARAGE →</button></div></div>
+              <p className="muted-note">Drive the Metro District streets or switch to Rugged Highlands in Settings.</p>
             </div>
           )}
           {screen === "daily" && (
@@ -412,7 +412,7 @@ export default function App() {
               <h2>GAME <em>SETTINGS.</em></h2>
               <div className="settings-grid">
                 <label className="setting-row"><span><b>Graphics quality</b><small>Adjust visual detail and shadow cost</small></span><select value={quality} onChange={(event) => setQuality(event.target.value)}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
-                <label className="setting-row"><span><b>Map</b><small>Off-road trail or city streets</small></span><select value={map} onChange={(event) => setMap(event.target.value)}><option value="offroad">Rugged Highlands</option><option value="city">Metro District</option></select></label>
+                <label className="setting-row"><span><b>Map</b><small>City streets or off-road trail</small></span><select value={map} onChange={(event) => setMap(event.target.value)}><option value="city">Metro District</option><option value="offroad">Rugged Highlands</option></select></label>
                 <label className="setting-row"><span><b>Time of day</b><small>Change environment lighting</small></span><select value={night ? "night" : "day"} onChange={(event) => setNight(event.target.value === "night")}><option value="day">Day</option><option value="night">Night</option></select></label>
                 <label className="setting-row"><span><b>Camera view</b><small>Chase camera or overhead view</small></span><select value={cameraMode} onChange={(event) => setCameraMode(event.target.value)}><option value="chase">Chase</option><option value="hood">Overhead</option></select></label>
                 <label className="setting-row"><span><b>Control sensitivity</b><small>Steering response</small></span><input type="range" min="0.5" max="1.5" step="0.1" value={sensitivity} onChange={(event) => setSensitivity(Number(event.target.value))} /></label>
@@ -445,12 +445,12 @@ export default function App() {
         <section className="drive-ui">
           <header className="race-header">
             <button className="race-menu-button" onClick={() => setPaused((value) => !value)}>{paused ? "▶ RESUME" : "Ⅱ PAUSE"}</button>
-            <div className="race-title">{mode === "time" ? "TRAIL TIME TRIAL" : "4×4 FREE DRIVE"} <span>{map === "offroad" ? "RUGGED HIGHLANDS" : "METRO DISTRICT"} · {night ? "NIGHT" : "DAY"}</span></div>
+            <div className="race-title">{mode === "time" ? "ROAD TIME TRIAL" : "4×4 FREE DRIVE"} <span>{map === "offroad" ? "RUGGED HIGHLANDS" : "METRO DISTRICT"} · {night ? "NIGHT" : "DAY"}</span></div>
             <div className="race-coins">◈ {save.coins.toLocaleString()}</div>
           </header>
           <div className="race-progress"><span style={{ width: `${progress}%` }} /></div>
           <div className="race-hud">
-            <div className="hud-card speed-card"><span className="hud-label">SPEED <i>MPH</i></span><b className="speed-value">{telemetry.speed}</b><span className="hud-small">TRAIL RIG 4×4 <i>·</i> {Math.round(telemetry.damage * 100)}% DAMAGE</span></div>
+            <div className="hud-card speed-card"><span className="hud-label">SPEED <i>MPH</i></span><b className="speed-value">{telemetry.speed}</b><span className="hud-small">4×4 UTILITY SUV <i>·</i> {Math.round(telemetry.damage * 100)}% DAMAGE</span></div>
             <div className="hud-card route-card"><div><span className="hud-label">{mode === "time" ? "TIME TRIAL" : "DISTANCE"}</span><b>{mode === "time" ? formatTime(telemetry.elapsed) : `${Math.floor(telemetry.distance)} <i>M</i>`}</b></div><div className="route-divider" /><div><span className="hud-label">ROUTE</span><b>{Math.min(800, Math.floor(telemetry.distance))}<i> / 800 M</i></b></div><div className="mini-map"><span className="map-road" /><span className="map-player" style={{ left: `${50 + telemetry.x * 2.2}%` }} /><span className="map-dot dot-one" /><span className="map-dot dot-two" /></div></div>
             <div className="hud-card gear-card"><span className="hud-label">GEAR <i>· RPM</i></span><b>{telemetry.gear}<small>{String(telemetry.rpm).padStart(4, "0")}</small></b><div className="rpm-meter">{Array.from({ length: 12 }, (_, i) => <i key={i} className={telemetry.rpm / 780 > i ? "lit" : ""} />)}</div><span className="hud-label nitro-label">NITRO</span><div className="nitro-meter"><i style={{ width: `${telemetry.nitro}%` }} /></div></div>
           </div>

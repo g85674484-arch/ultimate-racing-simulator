@@ -2,6 +2,7 @@ import React from "react";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 const ROAD_LENGTH = 920;
 const ROAD_WIDTH = 24;
@@ -23,9 +24,9 @@ function Car({ color, carRef, wheelRefs, brake, steer }) {
     roughness: 0.48,
   }), [color]);
   const glass = useMemo(() => new THREE.MeshStandardMaterial({
-    color: "#182b31",
-    metalness: 0.32,
-    roughness: 0.3,
+    color: "#14252b",
+    metalness: 0.28,
+    roughness: 0.22,
   }), []);
   const tire = useMemo(() => new THREE.MeshStandardMaterial({
     color: "#151716",
@@ -37,71 +38,130 @@ function Car({ color, carRef, wheelRefs, brake, steer }) {
     roughness: 0.36,
   }), []);
   const trim = useMemo(() => new THREE.MeshStandardMaterial({ color: "#252a29", roughness: 0.82 }), []);
+  const chrome = useMemo(() => new THREE.MeshStandardMaterial({ color: "#737b7d", metalness: 0.75, roughness: 0.34 }), []);
+  const headlight = useMemo(() => new THREE.MeshStandardMaterial({
+    color: "#e8eadc",
+    emissive: "#dce6d0",
+    emissiveIntensity: 0.7,
+    roughness: 0.2,
+  }), []);
+  const brakeLight = useMemo(() => new THREE.MeshStandardMaterial({
+    color: brake ? "#ff342f" : "#7d211d",
+    emissive: brake ? "#ff2118" : "#210402",
+    emissiveIntensity: brake ? 1.2 : 0.15,
+  }), [brake]);
+  const bodyGeometry = useMemo(() => new RoundedBoxGeometry(2.28, 0.68, 4.42, 0.14, 3), []);
+  const hoodGeometry = useMemo(() => new RoundedBoxGeometry(2.12, 0.4, 1.82, 0.11, 3), []);
+  const cabinGeometry = useMemo(() => new RoundedBoxGeometry(2.02, 0.9, 2.18, 0.15, 3), []);
+  const roofGeometry = useMemo(() => new RoundedBoxGeometry(2.08, 0.2, 2.4, 0.08, 3), []);
+  const fenderGeometry = useMemo(() => new THREE.TorusGeometry(0.65, 0.09, 8, 24, Math.PI), []);
+  const bumperGeometry = useMemo(() => new RoundedBoxGeometry(2.58, 0.27, 0.36, 0.09, 3), []);
 
   return (
     <group ref={carRef} position={[0, 0, 0]}>
-      <mesh position={[0, 0.82, 0]} material={paint} castShadow>
-        <boxGeometry args={[2.24, 0.76, 4.38]} />
+      <mesh position={[0, 0.83, 0]} geometry={bodyGeometry} material={paint} castShadow receiveShadow>
       </mesh>
-      <mesh position={[0, 1.28, -1.1]} material={paint} castShadow>
-        <boxGeometry args={[2.18, 0.35, 1.48]} />
+      <mesh position={[0, 1.22, -1.15]} geometry={hoodGeometry} material={paint} castShadow>
       </mesh>
-      <mesh position={[0, 1.67, -0.2]} material={paint} castShadow>
-        <boxGeometry args={[1.95, 1.02, 2.16]} />
+      <mesh position={[0, 1.63, 0.12]} geometry={cabinGeometry} material={paint} castShadow>
       </mesh>
-      <mesh position={[0, 2.22, -0.2]} material={paint} castShadow>
-        <boxGeometry args={[2.08, 0.2, 2.32]} />
+      <mesh position={[0, 2.16, 0.12]} geometry={roofGeometry} material={paint} castShadow>
       </mesh>
-      <mesh position={[0, 1.78, -1.31]} rotation={[-0.22, 0, 0]} material={glass}>
-        <boxGeometry args={[1.67, 0.68, 0.06]} />
+      <mesh position={[0, 1.75, -1.08]} rotation={[0.34, 0, 0]} material={glass}>
+        <boxGeometry args={[1.72, 0.68, 0.055]} />
       </mesh>
-      <mesh position={[0, 1.63, 0.91]} material={glass}>
-        <boxGeometry args={[1.55, 0.68, 0.06]} />
+      <mesh position={[0, 1.73, 1.27]} rotation={[-0.3, 0, 0]} material={glass}>
+        <boxGeometry args={[1.66, 0.62, 0.055]} />
       </mesh>
       {[-1, 1].map((side) => (
-        [-0.82, 0.45].map((z) => (
-          <mesh key={`${side}-${z}`} position={[side * 0.992, 1.67, z]} material={glass}>
-            <boxGeometry args={[0.035, 0.55, 0.76]} />
+        <group key={`side-${side}`}>
+          {[-0.48, 0.52].map((z) => (
+            <mesh key={`window-${z}`} position={[side * 1.012, 1.75, z]} material={glass}>
+              <boxGeometry args={[0.045, 0.48, 0.78]} />
+            </mesh>
+          ))}
+          {[-0.98, 0.02, 1.04].map((z) => (
+            <mesh key={`pillar-${z}`} position={[side * 1.03, 1.75, z]} material={paint}>
+              <boxGeometry args={[0.11, 0.72, 0.12]} />
+            </mesh>
+          ))}
+          <mesh position={[side * 1.14, 1.45, 0.48]} material={paint}>
+            <boxGeometry args={[0.08, 0.58, 1.02]} />
           </mesh>
-        ))
+          <mesh position={[side * 1.19, 1.52, 0.48]} material={chrome}>
+            <boxGeometry args={[0.035, 0.045, 0.2]} />
+          </mesh>
+          <mesh position={[side * 1.18, 1.9, -0.78]} material={trim}>
+            <boxGeometry args={[0.16, 0.12, 0.22]} />
+          </mesh>
+          <mesh position={[side * 1.26, 1.94, -0.76]} material={glass}>
+            <boxGeometry args={[0.19, 0.18, 0.29]} />
+          </mesh>
+          {[-1.43, 1.43].map((z) => (
+            <mesh
+              key={`arch-${z}`}
+              position={[side * 1.14, 0.58, z]}
+              rotation={[0, Math.PI / 2, 0]}
+              geometry={fenderGeometry}
+              material={trim}
+            />
+          ))}
+          <mesh position={[side * 1.13, 0.69, 0.08]} material={trim}>
+            <boxGeometry args={[0.14, 0.13, 1.35]} />
+          </mesh>
+        </group>
       ))}
-      {[-0.82, 0.82].map((x) => (
-        <mesh key={x} position={[x, 2.38, -0.2]} material={trim}>
-          <boxGeometry args={[0.08, 0.08, 2.5]} />
+      {[-0.84, 0.84].map((x) => (
+        <mesh key={`roof-rail-${x}`} position={[x, 2.31, 0.12]} material={trim}>
+          <boxGeometry args={[0.08, 0.09, 2.34]} />
         </mesh>
       ))}
-      {[-0.85, 0.85].map((x) => (
-        [-1.46, 1.46].map((z) => (
-          <mesh key={`${x}-${z}`} position={[x, 0.78, z]} material={trim}>
-            <boxGeometry args={[0.2, 0.67, 0.9]} />
-          </mesh>
-        ))
-      ))}
-      <mesh position={[0, 0.56, -2.26]} material={trim}>
-        <boxGeometry args={[2.58, 0.24, 0.34]} />
-      </mesh>
-      <mesh position={[0, 0.95, -2.22]} material={trim}>
-        <boxGeometry args={[1.12, 0.5, 0.08]} />
-      </mesh>
-      {[-0.88, 0.88].map((x) => (
-        <mesh key={`head-${x}`} position={[x, 1.04, -2.25]}>
-          <boxGeometry args={[0.38, 0.34, 0.08]} />
-          <meshStandardMaterial color="#e5e8d5" emissive="#d4d8bf" emissiveIntensity={0.55} />
+      {[-0.72, 0, 0.72].map((z) => (
+        <mesh key={`rack-${z}`} position={[0, 2.31, z]} material={trim}>
+          <boxGeometry args={[1.78, 0.07, 0.08]} />
         </mesh>
       ))}
-      <mesh position={[0, 0.63, 2.24]} material={trim}>
-        <boxGeometry args={[2.58, 0.24, 0.34]} />
+      <mesh position={[0, 0.57, -2.27]} geometry={bumperGeometry} material={trim} castShadow>
+      </mesh>
+      <mesh position={[0, 1.04, -2.22]} material={trim}>
+        <boxGeometry args={[1.02, 0.46, 0.1]} />
+      </mesh>
+      {Array.from({ length: 7 }, (_, index) => (
+        <mesh key={`grille-${index}`} position={[-0.39 + index * 0.13, 1.04, -2.28]} material={chrome}>
+          <boxGeometry args={[0.045, 0.34, 0.04]} />
+        </mesh>
+      ))}
+      {[-0.86, 0.86].map((x) => (
+        <group key={`headlight-${x}`} position={[x, 1.24, -2.27]} rotation={[Math.PI / 2, 0, 0]}>
+          <mesh material={chrome}>
+            <cylinderGeometry args={[0.26, 0.26, 0.08, 24]} />
+          </mesh>
+          <mesh position={[0, -0.05, 0]} material={headlight}>
+            <cylinderGeometry args={[0.2, 0.2, 0.035, 24]} />
+          </mesh>
+        </group>
+      ))}
+      {[-1.1, 1.1].map((x) => (
+        <group key={`tow-hook-${x}`} position={[x, 0.49, -2.34]}>
+          <mesh material={chrome}>
+            <torusGeometry args={[0.12, 0.035, 8, 12]} />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0, 0.57, 2.27]} geometry={bumperGeometry} material={trim} castShadow>
       </mesh>
       <mesh position={[0, 1.36, 2.27]} rotation={[Math.PI / 2, 0, 0]} material={tire}>
-        <cylinderGeometry args={[0.53, 0.53, 0.34, 20]} />
+        <cylinderGeometry args={[0.48, 0.48, 0.38, 24]} />
       </mesh>
-      <mesh position={[0, 1.36, 2.46]} rotation={[Math.PI / 2, 0, 0]} material={rim}>
-        <cylinderGeometry args={[0.27, 0.27, 0.36, 12]} />
+      <mesh position={[0, 1.36, 2.49]} rotation={[Math.PI / 2, 0, 0]} material={rim}>
+        <cylinderGeometry args={[0.24, 0.24, 0.4, 16]} />
+      </mesh>
+      <mesh position={[0, 1.36, 2.52]} rotation={[Math.PI / 2, 0, 0]} material={trim}>
+        <cylinderGeometry args={[0.09, 0.09, 0.42, 12]} />
       </mesh>
       {[-0.88, 0.88].map((x) => (
-        <mesh key={`tail-${x}`} position={[x, 0.98, 2.23]}>
-          <boxGeometry args={[0.34, 0.24, 0.08]} />
-          <meshBasicMaterial color={brake ? "#ff342f" : "#751f1c"} />
+        <mesh key={`tail-${x}`} position={[x, 1.01, 2.25]} material={brakeLight}>
+          <boxGeometry args={[0.32, 0.3, 0.08]} />
         </mesh>
       ))}
       {[-1, 1].map((side) => (
@@ -115,11 +175,40 @@ function Car({ color, carRef, wheelRefs, brake, steer }) {
               position={[side * 1.14, 0.56, z]}
             >
               <mesh rotation={[0, 0, Math.PI / 2]} material={tire} castShadow>
-                <cylinderGeometry args={[0.54, 0.54, 0.39, 18]} />
+                <cylinderGeometry args={[0.57, 0.57, 0.43, 24]} />
               </mesh>
-              <mesh position={[side * 0.146, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={rim}>
-                <cylinderGeometry args={[0.29, 0.29, 0.045, 12]} />
+              {Array.from({ length: 14 }, (_, treadIndex) => {
+                const angle = (treadIndex / 14) * Math.PI * 2;
+                return (
+                  <mesh
+                    key={`tread-${treadIndex}`}
+                    position={[0, Math.cos(angle) * 0.54, Math.sin(angle) * 0.54]}
+                    rotation={[angle, 0, 0]}
+                    material={tire}
+                  >
+                    <boxGeometry args={[0.45, 0.13, 0.12]} />
+                  </mesh>
+                );
+              })}
+              <mesh position={[side * 0.22, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={rim}>
+                <cylinderGeometry args={[0.31, 0.31, 0.05, 16]} />
               </mesh>
+              <mesh position={[side * 0.25, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={chrome}>
+                <cylinderGeometry args={[0.1, 0.1, 0.055, 12]} />
+              </mesh>
+              {Array.from({ length: 6 }, (_, lugIndex) => {
+                const angle = (lugIndex / 6) * Math.PI * 2;
+                return (
+                  <mesh
+                    key={`lug-${lugIndex}`}
+                    position={[side * 0.255, Math.cos(angle) * 0.2, Math.sin(angle) * 0.2]}
+                    rotation={[0, 0, Math.PI / 2]}
+                    material={chrome}
+                  >
+                    <cylinderGeometry args={[0.025, 0.025, 0.04, 8]} />
+                  </mesh>
+                );
+              })}
               {front && <group userData={{ steeringWheel: true }} />}
             </group>
           );
@@ -149,16 +238,48 @@ function City() {
         const x = side * (21 + rand() * 25);
         result.push({
           x, y: height / 2 - 0.5, z, width, height, depth,
-          color: ["#182330", "#202a36", "#222f3d", "#17212d"][Math.floor(rand() * 4)],
+          color: ["#293641", "#35434c", "#40505a", "#303c46"][Math.floor(rand() * 4)],
           windows: rand() > 0.45,
         });
       }
     }
     return result;
   }, []);
+  const streetTrees = useMemo(
+    () => Array.from({ length: 20 }, (_, index) => [-1, 1].map((side) => ({
+      x: side * 16.1,
+      z: -30 - index * 45,
+      scale: 0.82 + (index % 4) * 0.08,
+    }))).flat(),
+    [],
+  );
+  const trunkRef = useRef(null);
+  const canopyRef = useRef(null);
+  const trunkGeometry = useMemo(() => new THREE.CylinderGeometry(0.13, 0.19, 3.2, 8), []);
+  const canopyGeometry = useMemo(() => new THREE.SphereGeometry(1.35, 9, 7), []);
+  const trunkMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: "#5b4634", roughness: 1 }), []);
+  const canopyMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: "#345442", roughness: 1 }), []);
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    streetTrees.forEach((tree, index) => {
+      dummy.position.set(tree.x, 1.6 * tree.scale, tree.z);
+      dummy.scale.setScalar(tree.scale);
+      dummy.updateMatrix();
+      trunkRef.current?.setMatrixAt(index, dummy.matrix);
+      dummy.position.y = 3.8 * tree.scale;
+      dummy.scale.set(tree.scale * 1.1, tree.scale * 0.9, tree.scale * 1.1);
+      dummy.updateMatrix();
+      canopyRef.current?.setMatrixAt(index, dummy.matrix);
+    });
+    if (trunkRef.current) trunkRef.current.instanceMatrix.needsUpdate = true;
+    if (canopyRef.current) canopyRef.current.instanceMatrix.needsUpdate = true;
+  }, [streetTrees]);
 
   return (
     <group>
+      <instancedMesh ref={trunkRef} args={[trunkGeometry, trunkMaterial, streetTrees.length]} frustumCulled={false} />
+      <instancedMesh ref={canopyRef} args={[canopyGeometry, canopyMaterial, streetTrees.length]} frustumCulled={false} />
       {buildings.map((building, index) => (
         <group key={index} position={[building.x, building.y, building.z]}>
           <mesh castShadow receiveShadow>
@@ -418,6 +539,28 @@ function TrailHazards() {
 
 function Track() {
   const markings = useMemo(() => Array.from({ length: 116 }, (_, i) => -i * 8), []);
+  const intersections = useMemo(() => Array.from({ length: 6 }, (_, index) => -85 - index * 145), []);
+  const asphalt = useMemo(() => {
+    const size = 128;
+    const data = new Uint8Array(size * size * 4);
+    let seed = 193;
+    for (let index = 0; index < size * size; index += 1) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const shade = 218 + (seed % 32);
+      const pixel = index * 4;
+      data[pixel] = shade;
+      data[pixel + 1] = shade;
+      data[pixel + 2] = shade;
+      data[pixel + 3] = 255;
+    }
+    const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(2, 32);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.needsUpdate = true;
+    return texture;
+  }, []);
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.18, -ROAD_LENGTH / 2 + 60]} receiveShadow>
@@ -426,18 +569,38 @@ function Track() {
       </mesh>
       <mesh position={[0, -0.08, -ROAD_LENGTH / 2 + 60]} receiveShadow>
         <boxGeometry args={[ROAD_WIDTH, 0.2, ROAD_LENGTH + 160]} />
-        <meshStandardMaterial color="#292e34" roughness={0.94} />
+        <meshStandardMaterial map={asphalt} color="#303438" roughness={0.96} />
       </mesh>
       {[-1, 1].map((side) => (
         <group key={side}>
-          <mesh position={[side * (ROAD_WIDTH / 2 - 0.24), 0.04, -ROAD_LENGTH / 2 + 60]}>
-            <boxGeometry args={[0.42, 0.11, ROAD_LENGTH + 160]} />
-            <meshStandardMaterial color="#d4d7d2" roughness={0.75} />
+          <mesh position={[side * (ROAD_WIDTH / 2 - 0.16), 0.04, -ROAD_LENGTH / 2 + 60]}>
+            <boxGeometry args={[0.16, 0.035, ROAD_LENGTH + 160]} />
+            <meshBasicMaterial color="#dddcd2" />
           </mesh>
-          <mesh position={[side * (ROAD_WIDTH / 2 + 0.45), 0.14, -ROAD_LENGTH / 2 + 60]}>
-            <boxGeometry args={[0.5, 0.3, ROAD_LENGTH + 160]} />
-            <meshStandardMaterial color="#454c54" roughness={0.86} />
+          <mesh position={[side * (ROAD_WIDTH / 2 + 0.2), 0.13, -ROAD_LENGTH / 2 + 60]}>
+            <boxGeometry args={[0.34, 0.25, ROAD_LENGTH + 160]} />
+            <meshStandardMaterial color="#737976" roughness={0.92} />
           </mesh>
+          <mesh position={[side * 15, 0.055, -ROAD_LENGTH / 2 + 60]} receiveShadow>
+            <boxGeometry args={[5.2, 0.11, ROAD_LENGTH + 160]} />
+            <meshStandardMaterial color="#777a76" roughness={0.96} />
+          </mesh>
+        </group>
+      ))}
+      {intersections.map((z) => (
+        <group key={`crossing-${z}`}>
+          {Array.from({ length: 9 }, (_, stripe) => (
+            <mesh key={stripe} position={[0, 0.045, z - 4.8 + stripe * 1.2]}>
+              <boxGeometry args={[ROAD_WIDTH - 2.2, 0.025, 0.55]} />
+              <meshBasicMaterial color="#d3d4cf" />
+            </mesh>
+          ))}
+          {[-7.7, 7.7].map((x) => (
+            <mesh key={`manhole-${x}`} position={[x, 0.045, z + 8]}>
+              <cylinderGeometry args={[0.36, 0.36, 0.025, 20]} />
+              <meshStandardMaterial color="#555b5d" metalness={0.48} roughness={0.7} />
+            </mesh>
+          ))}
         </group>
       ))}
       {markings.map((z) => (
@@ -446,12 +609,12 @@ function Track() {
           <meshBasicMaterial color="#b8bec0" />
         </mesh>
       ))}
-      {[-1, 1].map((side) => (
-        <mesh key={`stripe-${side}`} position={[side * 4, 0.035, -ROAD_LENGTH / 2 + 60]}>
-          <boxGeometry args={[0.075, 0.025, ROAD_LENGTH + 160]} />
-          <meshBasicMaterial color="#555d62" />
+      {[-1, 1].map((side) => markings.map((z) => (
+        <mesh key={`lane-${side}-${z}`} position={[side * 7.8, 0.035, z]}>
+          <boxGeometry args={[0.09, 0.025, 3.25]} />
+          <meshBasicMaterial color="#aeb4b4" />
         </mesh>
-      ))}
+      )))}
     </group>
   );
 }

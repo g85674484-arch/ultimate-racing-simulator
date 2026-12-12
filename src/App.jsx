@@ -2,8 +2,15 @@ import React from "react";
 import { Canvas } from "@react-three/fiber";
 import { useCallback, useEffect, useRef, useState } from "react";
 import World from "./game/World.jsx";
+import { CITY_TRIP_DISTANCE_METERS, TIME_TRIAL_DISTANCE_METERS } from "./game/constants.js";
 
 const SAVE_KEY = "ultimate-racing-save-v1";
+const ROUTE_KEY = "ultimate-racing-route-v1";
+const MAP_LABELS = {
+  city: "METRO DISTRICT",
+  village: "VILLAGE ROADS",
+  offroad: "RUGGED HIGHLANDS",
+};
 const CAR_COLORS = [
   { name: "Solar red", value: "#d9413e" },
   { name: "Arctic white", value: "#d6e0e6" },
@@ -36,6 +43,19 @@ function readSave() {
   }
 }
 
+function readRoute() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(ROUTE_KEY) || "null");
+    if (!stored || typeof stored !== "object") return { origin: "", destination: "" };
+    return {
+      origin: typeof stored.origin === "string" ? stored.origin : "",
+      destination: typeof stored.destination === "string" ? stored.destination : "",
+    };
+  } catch {
+    return { origin: "", destination: "" };
+  }
+}
+
 function formatTime(seconds) {
   const mins = Math.floor(seconds / 60).toString().padStart(2, "0");
   const secs = (seconds % 60).toFixed(1).padStart(4, "0");
@@ -55,6 +75,7 @@ export default function App() {
   const [quality, setQuality] = useState("high");
   const [night, setNight] = useState(false);
   const [map, setMap] = useState("city");
+  const [route, setRoute] = useState(readRoute);
   const [cameraMode, setCameraMode] = useState("chase");
   const [sensitivity, setSensitivity] = useState(1);
   const [volume, setVolume] = useState(0.35);
@@ -76,6 +97,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem(SAVE_KEY, JSON.stringify(save));
   }, [save]);
+
+  useEffect(() => {
+    localStorage.setItem(ROUTE_KEY, JSON.stringify(route));
+  }, [route]);
 
   const notify = useCallback((message) => {
     setToast(message);
@@ -150,7 +175,7 @@ export default function App() {
 
   const updateTelemetry = useCallback((next) => {
     setTelemetry(next);
-    const nextMilestone = Math.floor(next.distance / 500);
+    const nextMilestone = Math.floor(next.distance / 10_000);
     if (mode === "free" && nextMilestone > rewardedDistance.current) {
       const earned = (nextMilestone - rewardedDistance.current) * 40;
       rewardedDistance.current = nextMilestone;
@@ -260,8 +285,22 @@ export default function App() {
     controls.current[name] = pressed;
   };
   controls.current.sensitivity = sensitivity;
-  const progress = Math.min(100, (telemetry.distance / 800) * 100);
+  const tripDistance = mode === "time" ? TIME_TRIAL_DISTANCE_METERS : CITY_TRIP_DISTANCE_METERS;
+  const progress = Math.min(100, (telemetry.distance / tripDistance) * 100);
   const todayClaimed = save.claimedDate === new Date().toISOString().slice(0, 10);
+  const mapLabel = MAP_LABELS[map];
+
+  const beginPlannedRoute = (event) => {
+    event.preventDefault();
+    const origin = route.origin.trim();
+    const destination = route.destination.trim();
+    if (!origin || !destination) {
+      notify("Enter both a source city and a destination city.");
+      return;
+    }
+    setRoute({ origin, destination });
+    beginRace("free");
+  };
 
   return (
     <main className="game-shell">
@@ -279,6 +318,7 @@ export default function App() {
           isDriving={running}
           paused={paused}
           cameraMode={cameraMode}
+          routeDistance={tripDistance}
           night={night}
           quality={quality}
           onTelemetry={updateTelemetry}
@@ -302,9 +342,9 @@ export default function App() {
             </button>
           </header>
           <div className="hero-copy">
-            <div className="eyebrow"><span /> {map === "city" ? "URBAN 4×4 DRIVE · METRO DISTRICT" : "OFF-ROAD 4×4 · RUGGED HIGHLANDS"}</div>
-            <h1>OWN THE<br /><em>{map === "city" ? "STREETS." : "WILD."}</em></h1>
-            <p>{map === "city" ? "Take your 4×4 through paved city streets, traffic and tight corners." : "Climb the rough trail, pick your line through the rocks and put your 4×4 to work."}</p>
+            <div className="eyebrow"><span /> {map === "offroad" ? "OFF-ROAD 4×4 · RUGGED HIGHLANDS" : map === "village" ? "COUNTRY 4×4 · VILLAGE ROADS" : "URBAN 4×4 DRIVE · METRO DISTRICT"}</div>
+            <h1>{map === "offroad" ? "OWN THE" : map === "village" ? "EXPLORE THE" : "OWN THE"}<br /><em>{map === "offroad" ? "WILD." : map === "village" ? "VILLAGE." : "STREETS."}</em></h1>
+            <p>{map === "offroad" ? "Climb the rough trail, pick your line through the rocks and put your 4×4 to work." : map === "village" ? "Drive quiet paved lanes past cottages, fields and village scenery." : "Take your 4×4 through paved city streets, traffic and tight corners."}</p>
             <button className="primary-button" onClick={() => beginRace("free")}>
               <span className="play-triangle">▶</span> START DRIVING <span className="button-arrow">↗</span>
             </button>
@@ -318,11 +358,12 @@ export default function App() {
             <button onClick={() => setScreen("daily")}><Icon>✦</Icon><span>Daily Rewards</span><b>{todayClaimed ? "✓" : "05"}</b></button>
             <button onClick={() => setScreen("records")}><Icon>♜</Icon><span>Local Records</span><b>06</b></button>
             <button onClick={() => setScreen("settings")}><Icon>⚙</Icon><span>Settings</span><b>07</b></button>
-            <button onClick={() => setScreen("multiplayer")}><Icon>◎</Icon><span>Multiplayer</span><b className="nav-muted">08</b></button>
+            <button onClick={() => setScreen("route")}><Icon>⌖</Icon><span>Route Planner</span><b>08</b></button>
+            <button onClick={() => setScreen("multiplayer")}><Icon>◎</Icon><span>Multiplayer</span><b className="nav-muted">09</b></button>
           </nav>
           <div className="bottom-status">
             <span><i className="live-dot" /> BUILD 0.1 · PLAYABLE PREVIEW</span>
-            <span>{map === "offroad" ? "RUGGED HIGHLANDS" : "METRO DISTRICT"} <b>—</b> {night ? "23:48" : "14:20"}</span>
+            <span>{mapLabel} <b>—</b> {night ? "23:48" : "14:20"}</span>
             <span>LOCAL PROFILE <b>●</b></span>
           </div>
         </section>
@@ -373,13 +414,59 @@ export default function App() {
           )}
           {screen === "modes" && (
             <div className="panel-content modes-panel">
-              <div className="section-label">CHOOSE YOUR RUN <span>{map === "offroad" ? "RUGGED HIGHLANDS" : "METRO DISTRICT"}</span></div>
+              <div className="section-label">CHOOSE YOUR RUN <span>{mapLabel}</span></div>
               <h2>FIND YOUR <em>LINE.</em></h2>
               <div className="mode-grid">
-                <button className="mode-card featured" onClick={() => beginRace("free")}><span className="mode-number">01 / {map === "offroad" ? "OPEN TRAIL" : "CITY STREETS"}</span><b>FREE DRIVE</b><p>{map === "offroad" ? "Explore the highlands, pick a line around boulders and earn distance bonuses." : "Cruise the city, dodge traffic and earn distance bonuses."}</p><span className="mode-cta">DRIVE NOW ↗</span></button>
-                <button className="mode-card" onClick={() => beginRace("time")}><span className="mode-number">02 / AGAINST THE CLOCK</span><b>ROAD TIME TRIAL</b><p>Take on the 800 metre route. Navigate traffic and beat your personal best.</p><span className="mode-cta">START TRIAL ↗</span></button>
+                <button className="mode-card featured" onClick={() => beginRace("free")}><span className="mode-number">01 / {map === "offroad" ? "OPEN TRAIL" : map === "village" ? "VILLAGE ROADS" : "CITY STREETS"}</span><b>FREE DRIVE</b><p>{map === "offroad" ? "Explore the highlands, pick a line around boulders and earn distance bonuses." : map === "village" ? "Follow quiet village roads past houses, trees and open fields." : "Cruise the city, dodge traffic and earn distance bonuses."}</p><span className="mode-cta">DRIVE NOW ↗</span></button>
+                <button className="mode-card" onClick={() => beginRace("time")}><span className="mode-number">02 / AGAINST THE CLOCK</span><b>ROAD TIME TRIAL</b><p>Take on the 800 metre sprint, navigate traffic and beat your personal best.</p><span className="mode-cta">START TRIAL ↗</span></button>
                 <div className="mode-card locked"><span className="mode-number">03 / CAREER</span><b>CAREER SERIES</b><p>More events and routes are planned for a future development stage.</p><span className="mode-cta">COMING IN A LATER STAGE</span></div>
               </div>
+            </div>
+          )}
+          {screen === "route" && (
+            <div className="panel-content route-planner">
+              <div className="section-label">LONG-DISTANCE DRIVE <span>FIXED GAME ROUTE</span></div>
+              <h2>PLAN YOUR <em>JOURNEY.</em></h2>
+              <p className="panel-description">Enter any source and destination city. Choose a city or village setting; every planned trip is 10,000 km in-game.</p>
+              <form className="route-form" onSubmit={beginPlannedRoute}>
+                <div className="route-fields">
+                  <label className="route-field">
+                    <span>SOURCE CITY</span>
+                    <input
+                      type="text"
+                      maxLength={60}
+                      placeholder="Enter any city"
+                      value={route.origin}
+                      onChange={(event) => setRoute((current) => ({ ...current, origin: event.target.value }))}
+                      required
+                    />
+                  </label>
+                  <label className="route-field">
+                    <span>DESTINATION CITY</span>
+                    <input
+                      type="text"
+                      maxLength={60}
+                      placeholder="Enter any city"
+                      value={route.destination}
+                      onChange={(event) => setRoute((current) => ({ ...current, destination: event.target.value }))}
+                      required
+                    />
+                  </label>
+                  <label className="route-field">
+                    <span>DRIVING ENVIRONMENT</span>
+                    <select value={map} onChange={(event) => setMap(event.target.value)}>
+                      <option value="city">Metro City</option>
+                      <option value="village">Village Roads</option>
+                      <option value="offroad">Rugged Highlands</option>
+                    </select>
+                  </label>
+                </div>
+                <div className="route-distance">
+                  <span><small>FIXED IN-GAME TRIP DISTANCE</small><b>10,000 <i>KM</i></b></span>
+                  <p>This is a game route length, not real-world road directions or live map data.</p>
+                </div>
+                <button className="primary-button route-start" type="submit">START 10,000 KM JOURNEY <span className="button-arrow">↗</span></button>
+              </form>
             </div>
           )}
           {screen === "collection" && (
@@ -387,7 +474,7 @@ export default function App() {
               <div className="section-label">VEHICLE ARCHIVE <span>01 / 15</span></div>
               <h2>THE <em>COLLECTION.</em></h2>
               <div className="collection-card"><div className="collection-car" style={{ "--car-paint": save.paint }}><span>4×4 UTILITY SUV</span></div><div><span className="collection-tag">ALL-TERRAIN · OWNED</span><h3>4×4 Utility SUV</h3><p>A detailed four-wheel-drive SUV with oversized tread tires, high clearance, roof rack and rear-mounted spare.</p><button className="text-button" onClick={() => setScreen("garage")}>CUSTOMIZE IN GARAGE →</button></div></div>
-              <p className="muted-note">Drive the Metro District streets or switch to Rugged Highlands in Settings.</p>
+              <p className="muted-note">Drive city streets, village roads or switch to Rugged Highlands in Settings.</p>
             </div>
           )}
           {screen === "daily" && (
@@ -402,7 +489,7 @@ export default function App() {
             <div className="panel-content simple-panel">
               <div className="section-label">PERSONAL BESTS <span>THIS DEVICE</span></div>
               <h2>YOUR <em>RECORDS.</em></h2>
-              <div className="records-grid"><div><small>RACES COMPLETED</small><b>{save.races}</b></div><div><small>BEST DISTANCE</small><b>{save.bestDistance.toLocaleString()} <i>M</i></b></div><div><small>TIME TRIAL BEST</small><b>{save.bestTime === null ? "—" : formatTime(save.bestTime)}</b></div><div><small>DRIVER XP</small><b>{save.xp.toLocaleString()}</b></div></div>
+              <div className="records-grid"><div><small>RACES COMPLETED</small><b>{save.races}</b></div><div><small>BEST DISTANCE</small><b>{(save.bestDistance / 1000).toFixed(1)} <i>KM</i></b></div><div><small>TIME TRIAL BEST</small><b>{save.bestTime === null ? "—" : formatTime(save.bestTime)}</b></div><div><small>DRIVER XP</small><b>{save.xp.toLocaleString()}</b></div></div>
               <p className="muted-note">Records are local to this browser; no online leaderboard service is connected.</p>
             </div>
           )}
@@ -412,7 +499,7 @@ export default function App() {
               <h2>GAME <em>SETTINGS.</em></h2>
               <div className="settings-grid">
                 <label className="setting-row"><span><b>Graphics quality</b><small>Adjust visual detail and shadow cost</small></span><select value={quality} onChange={(event) => setQuality(event.target.value)}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
-                <label className="setting-row"><span><b>Map</b><small>City streets or off-road trail</small></span><select value={map} onChange={(event) => setMap(event.target.value)}><option value="city">Metro District</option><option value="offroad">Rugged Highlands</option></select></label>
+                <label className="setting-row"><span><b>Map</b><small>City, village or off-road trail</small></span><select value={map} onChange={(event) => setMap(event.target.value)}><option value="city">Metro District</option><option value="village">Village Roads</option><option value="offroad">Rugged Highlands</option></select></label>
                 <label className="setting-row"><span><b>Time of day</b><small>Change environment lighting</small></span><select value={night ? "night" : "day"} onChange={(event) => setNight(event.target.value === "night")}><option value="day">Day</option><option value="night">Night</option></select></label>
                 <label className="setting-row"><span><b>Camera view</b><small>Chase camera or overhead view</small></span><select value={cameraMode} onChange={(event) => setCameraMode(event.target.value)}><option value="chase">Chase</option><option value="hood">Overhead</option></select></label>
                 <label className="setting-row"><span><b>Control sensitivity</b><small>Steering response</small></span><input type="range" min="0.5" max="1.5" step="0.1" value={sensitivity} onChange={(event) => setSensitivity(Number(event.target.value))} /></label>
@@ -428,7 +515,7 @@ export default function App() {
               <div className="section-label">DRIVER PROFILE <span>LOCAL SAVE</span></div>
               <h2>ROADRUNNER <em>#{String(Math.floor(save.xp / 500) + 1).padStart(2, "0")}</em></h2>
               <div className="profile-level"><span>LEVEL {Math.floor(save.xp / 500) + 1}</span><b>{save.xp % 500} / 500 XP</b><i><span style={{ width: `${(save.xp % 500) / 5}%` }} /></i></div>
-              <div className="records-grid"><div><small>CREDITS</small><b>{save.coins.toLocaleString()}</b></div><div><small>RACES</small><b>{save.races}</b></div><div><small>TOTAL XP</small><b>{save.xp.toLocaleString()}</b></div><div><small>BEST DISTANCE</small><b>{save.bestDistance} <i>M</i></b></div></div>
+              <div className="records-grid"><div><small>CREDITS</small><b>{save.coins.toLocaleString()}</b></div><div><small>RACES</small><b>{save.races}</b></div><div><small>TOTAL XP</small><b>{save.xp.toLocaleString()}</b></div><div><small>BEST DISTANCE</small><b>{(save.bestDistance / 1000).toFixed(1)} <i>KM</i></b></div></div>
             </div>
           )}
           {screen === "multiplayer" && (
@@ -445,13 +532,13 @@ export default function App() {
         <section className="drive-ui">
           <header className="race-header">
             <button className="race-menu-button" onClick={() => setPaused((value) => !value)}>{paused ? "▶ RESUME" : "Ⅱ PAUSE"}</button>
-            <div className="race-title">{mode === "time" ? "ROAD TIME TRIAL" : "4×4 FREE DRIVE"} <span>{map === "offroad" ? "RUGGED HIGHLANDS" : "METRO DISTRICT"} · {night ? "NIGHT" : "DAY"}</span></div>
+            <div className="race-title">{mode === "time" ? "ROAD TIME TRIAL" : "4×4 FREE DRIVE"} <span>{mode === "time" ? "800 M SPRINT" : route.origin && route.destination ? `${route.origin} → ${route.destination} · 10,000 KM` : "OPEN ROUTE · 10,000 KM"}</span><small>{mapLabel} · {night ? "NIGHT" : "DAY"}</small></div>
             <div className="race-coins">◈ {save.coins.toLocaleString()}</div>
           </header>
           <div className="race-progress"><span style={{ width: `${progress}%` }} /></div>
           <div className="race-hud">
             <div className="hud-card speed-card"><span className="hud-label">SPEED <i>MPH</i></span><b className="speed-value">{telemetry.speed}</b><span className="hud-small">4×4 UTILITY SUV <i>·</i> {Math.round(telemetry.damage * 100)}% DAMAGE</span></div>
-            <div className="hud-card route-card"><div><span className="hud-label">{mode === "time" ? "TIME TRIAL" : "DISTANCE"}</span><b>{mode === "time" ? formatTime(telemetry.elapsed) : `${Math.floor(telemetry.distance)} <i>M</i>`}</b></div><div className="route-divider" /><div><span className="hud-label">ROUTE</span><b>{Math.min(800, Math.floor(telemetry.distance))}<i> / 800 M</i></b></div><div className="mini-map"><span className="map-road" /><span className="map-player" style={{ left: `${50 + telemetry.x * 2.2}%` }} /><span className="map-dot dot-one" /><span className="map-dot dot-two" /></div></div>
+            <div className="hud-card route-card"><div><span className="hud-label">{mode === "time" ? "TIME TRIAL" : "DISTANCE"}</span><b>{mode === "time" ? formatTime(telemetry.elapsed) : <>{(telemetry.distance / 1000).toFixed(1)} <i>KM</i></>}</b></div><div className="route-divider" /><div><span className="hud-label">ROUTE</span><b>{mode === "time" ? Math.min(TIME_TRIAL_DISTANCE_METERS, Math.floor(telemetry.distance)) : Math.min(10_000, Math.floor(telemetry.distance / 1000)).toLocaleString()}<i> / {mode === "time" ? "800 M" : "10,000 KM"}</i></b></div><div className="mini-map"><span className="map-road" /><span className="map-player" style={{ left: `${50 + telemetry.x * 2.2}%` }} /><span className="map-dot dot-one" /><span className="map-dot dot-two" /></div></div>
             <div className="hud-card gear-card"><span className="hud-label">GEAR <i>· RPM</i></span><b>{telemetry.gear}<small>{String(telemetry.rpm).padStart(4, "0")}</small></b><div className="rpm-meter">{Array.from({ length: 12 }, (_, i) => <i key={i} className={telemetry.rpm / 780 > i ? "lit" : ""} />)}</div><span className="hud-label nitro-label">NITRO</span><div className="nitro-meter"><i style={{ width: `${telemetry.nitro}%` }} /></div></div>
           </div>
           <div className="drive-hints"><span><kbd>W</kbd> ACCELERATE</span><span><kbd>A</kbd><kbd>D</kbd> STEER</span><span><kbd>S</kbd> BRAKE</span><span><kbd>SPACE</kbd> HANDBRAKE</span><span><kbd>N</kbd> NITRO</span><span><kbd>C</kbd> CAMERA</span></div>
@@ -468,7 +555,7 @@ export default function App() {
             </div>
           </div>
           {paused && <div className="pause-overlay"><div className="pause-card"><span className="eyebrow"><span /> RACE PAUSED</span><h2>TAKE A<br /><em>BREATHER.</em></h2><button className="primary-button" onClick={() => setPaused(false)}>RESUME DRIVE</button><button className="secondary-button" onClick={leaveDrive}>EXIT TO MENU</button><p>Progress from this unfinished run won't be counted.</p></div></div>}
-          {result && <div className="pause-overlay"><div className="pause-card result-card"><span className="eyebrow"><span /> RUN COMPLETE</span><h2>THAT'S A<br /><em>WRAP.</em></h2><div className="result-stats"><span>DISTANCE <b>{result.distance} M</b></span><span>TIME <b>{formatTime(result.elapsed)}</b></span><span>REWARD <b>◈ {result.reward}</b></span><span>EXPERIENCE <b>+{result.xp} XP</b></span></div><button className="primary-button" onClick={() => beginRace(mode)}>RACE AGAIN</button><button className="secondary-button" onClick={leaveDrive}>BACK TO MENU</button></div></div>}
+          {result && <div className="pause-overlay"><div className="pause-card result-card"><span className="eyebrow"><span /> RUN COMPLETE</span><h2>THAT'S A<br /><em>WRAP.</em></h2><div className="result-stats"><span>DISTANCE <b>{mode === "time" ? `${result.distance} M` : `${(result.distance / 1000).toFixed(1)} KM`}</b></span><span>TIME <b>{formatTime(result.elapsed)}</b></span><span>REWARD <b>◈ {result.reward}</b></span><span>EXPERIENCE <b>+{result.xp} XP</b></span></div><button className="primary-button" onClick={() => beginRace(mode)}>RACE AGAIN</button><button className="secondary-button" onClick={leaveDrive}>BACK TO MENU</button></div></div>}
         </section>
       )}
 
